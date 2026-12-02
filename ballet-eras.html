@@ -201,6 +201,33 @@
         </div>
     </div>
 
+    <!-- 拼貼照與學習證書匯出預覽視窗（確保 Chrome 與平板皆可順利下載或長按儲存） -->
+    <div id="exportPreviewModal" onclick="closeExportModal()" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div onclick="event.stopPropagation()" class="glass-panel rounded-2xl max-w-2xl w-full p-4 sm:p-5 space-y-3 border border-gold-400/50 shadow-2xl animate-fade-up">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <span class="text-xs font-bold text-gold-400">📜 學習成果圖檔已生成</span>
+                    <h3 id="exportModalTitle" class="font-serif font-bold text-lg text-white">芭蕾學習成果證書</h3>
+                </div>
+                <button type="button" onclick="closeExportModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-stone-200 flex items-center justify-center transition">✕</button>
+            </div>
+            <div class="w-full max-h-[58vh] overflow-auto rounded-xl bg-theater-950 border border-white/15 p-2 flex items-center justify-center">
+                <img id="exportPreviewImg" src="" alt="匯出成果圖" class="max-h-[54vh] w-auto object-contain rounded-lg shadow-lg">
+            </div>
+            <p class="text-xs text-amber-200 bg-amber-950/50 border border-amber-400/30 rounded-xl px-3 py-2 leading-relaxed">
+                💡 若 Chrome 未自動下載或處於預覽框內，請點擊下方<strong>「⬇️ 下載 PNG 圖片」</strong>，或直接在上方圖片<strong>按右鍵「另存圖片」</strong>（平板／手機請<strong>長按圖片「儲存圖片」</strong>）。
+            </p>
+            <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+                <button type="button" id="btnNativeShareExport" onclick="shareExportedImage()" class="hidden px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition">
+                    📤 分享／存入相簿
+                </button>
+                <a id="exportDirectDownloadLink" href="#" download="ballet_result.png" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-amber-400 hover:from-gold-400 hover:to-amber-300 text-theater-950 text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5">
+                    <span>⬇️</span> 下載 PNG 圖片
+                </a>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast 通知訊息盒（取代 alert） -->
     <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 w-[90%] max-w-md items-center"></div>
 
@@ -997,7 +1024,6 @@
                 const pose = new Pose({
                     locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`
                 });
-                // 使用輕量級模型 (modelComplexity: 0) 避免平板／手機瀏覽器記憶體過載重整
                 pose.setOptions({
                     modelComplexity: 0,
                     smoothLandmarks: true,
@@ -1044,7 +1070,6 @@
             if (state.sourceType !== 'camera' || !state.poseInstance || state.isSendingFrame) return;
             if (videoEl.readyState < 2 || videoEl.videoWidth === 0) return;
 
-            // 節流為約 15 FPS，降低平板 CPU/GPU 負擔
             const now = performance.now();
             if (now - lastAiInferTime < 65) return;
             lastAiInferTime = now;
@@ -1233,7 +1258,6 @@
             ctx.fillStyle = bgGrad;
             ctx.fillRect(0, 0, w, h);
 
-            // 舞台地板光暈
             const floorY = h * 0.88;
             const floorGrad = ctx.createLinearGradient(0, floorY, 0, h);
             floorGrad.addColorStop(0, 'rgba(232, 196, 104, 0.14)');
@@ -1248,7 +1272,6 @@
             ctx.save();
             ctx.translate(cx, cy);
 
-            // 雙臂優雅第一/二位延伸
             ctx.strokeStyle = '#e7c1a9';
             ctx.lineWidth = 14 * u;
             ctx.lineCap = 'round';
@@ -1259,9 +1282,7 @@
             ctx.quadraticCurveTo(105 * u, 138 * u, 82 * u, 200 * u);
             ctx.stroke();
 
-            // 雙腿（芭蕾一位外開線條）
             ctx.fillStyle = '#f3d6c4';
-            // 左腿
             ctx.beginPath();
             ctx.moveTo(-28 * u, 210 * u);
             ctx.lineTo(-10 * u, 210 * u);
@@ -1269,7 +1290,7 @@
             ctx.lineTo(-32 * u, 392 * u);
             ctx.closePath();
             ctx.fill();
-            // 右腿
+
             ctx.beginPath();
             ctx.moveTo(10 * u, 210 * u);
             ctx.lineTo(28 * u, 210 * u);
@@ -1278,7 +1299,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // 舞衣上身
             const leotardColors = {
                 court: '#7c1d34',
                 romantic: '#e6e8f8',
@@ -1294,11 +1314,9 @@
             ctx.closePath();
             ctx.fill();
 
-            // 脖子
             ctx.fillStyle = '#e7c1a9';
             ctx.fillRect(-14 * u, 32 * u, 28 * u, 56 * u);
 
-            // 髮髻與頭髮
             ctx.fillStyle = '#2d1f26';
             ctx.beginPath();
             ctx.arc(0, -64 * u, 22 * u, 0, Math.PI * 2);
@@ -1307,13 +1325,11 @@
             ctx.ellipse(0, -14 * u, 48 * u, 54 * u, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // 臉龐
             ctx.fillStyle = '#f5d7c4';
             ctx.beginPath();
             ctx.ellipse(0, -4 * u, 40 * u, 48 * u, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // 眼睛與微笑
             ctx.fillStyle = '#3a272d';
             ctx.beginPath();
             ctx.arc(-14 * u, -8 * u, 3.2 * u, 0, Math.PI * 2);
@@ -1455,6 +1471,39 @@
                     }
                     : { x: hipCenterX + shoulderWidth * 0.24, y: hipCenterY + legLength, angle: Math.PI * 0.15, visible: false };
 
+                // 計算雙腿（髖 -> 膝 -> 踝）即時角度與延伸向量，讓薄紗長裙能隨舉腿動態掀揚
+                const buildLegGeom = (hipRaw, kneeRaw, ankleRaw, defaultSideSign) => {
+                    const hip = { x: hipRaw.x + offX, y: hipRaw.y + offY, v: hipRaw.v };
+                    const knee = kneeRaw.v > 0.35
+                        ? { x: kneeRaw.x + offX, y: kneeRaw.y + offY, v: kneeRaw.v }
+                        : { x: hip.x + defaultSideSign * shoulderWidth * 0.14, y: hip.y + legLength * 0.5, v: 0 };
+
+                    let ankle;
+                    if (ankleRaw.v > 0.35) {
+                        ankle = { x: ankleRaw.x + offX, y: ankleRaw.y + offY, v: ankleRaw.v };
+                    } else if (kneeRaw.v > 0.35) {
+                        // 若高舉腿時腳踝接近畫面邊緣，依髖到膝蓋向量延伸推算
+                        ankle = {
+                            x: hip.x + (knee.x - hip.x) * 1.92,
+                            y: hip.y + (knee.y - hip.y) * 1.92,
+                            v: 0.3
+                        };
+                    } else {
+                        ankle = { x: hip.x + defaultSideSign * shoulderWidth * 0.16, y: hip.y + legLength, v: 0 };
+                    }
+
+                    const dx = ankle.x - hip.x;
+                    const dy = ankle.y - hip.y;
+                    const angleFromDown = Math.atan2(dx, Math.max(dy, -legLength * 0.85));
+                    const len = Math.max(legLength * 0.65, Math.hypot(dx, dy));
+                    return { hip, knee, ankle, angleFromDown, len };
+                };
+
+                const leg1 = buildLegGeom(lHip, lKnee, lAnkle, -1);
+                const leg2 = buildLegGeom(rHip, rKnee, rAnkle, 1);
+                const screenLeftLeg = leg1.ankle.x <= leg2.ankle.x ? leg1 : leg2;
+                const screenRightLeg = leg1.ankle.x <= leg2.ankle.x ? leg2 : leg1;
+
                 return {
                     isTracked: true,
                     headX: headTopX,
@@ -1471,6 +1520,8 @@
                     hipX: hipCenterX,
                     hipY: hipCenterY,
                     legLength,
+                    leftLeg: screenLeftLeg,
+                    rightLeg: screenRightLeg,
                     leftFoot: leftFootAnchor,
                     rightFoot: rightFootAnchor,
                     leftWrist: { x: lWr.x + offX, y: lWr.y + offY, v: lWr.v },
@@ -1479,7 +1530,6 @@
                 };
             }
 
-            // 示範模特全身預設錨點
             const cx = w * 0.5 + offX;
             const cy = h * 0.23 + offY;
             const u = Math.min(w, h) * 0.00145 * userScale;
@@ -1499,6 +1549,20 @@
                 hipX: cx,
                 hipY: cy + 214 * u,
                 legLength: 178 * u,
+                leftLeg: {
+                    hip: { x: cx - 18 * u, y: cy + 214 * u, v: 1 },
+                    knee: { x: cx - 22 * u, y: cy + 303 * u, v: 1 },
+                    ankle: { x: cx - 24 * u, y: cy + 392 * u, v: 1 },
+                    angleFromDown: -0.04,
+                    len: 178 * u
+                },
+                rightLeg: {
+                    hip: { x: cx + 18 * u, y: cy + 214 * u, v: 1 },
+                    knee: { x: cx + 22 * u, y: cy + 303 * u, v: 1 },
+                    ankle: { x: cx + 24 * u, y: cy + 392 * u, v: 1 },
+                    angleFromDown: 0.04,
+                    len: 178 * u
+                },
                 leftFoot: { x: cx - 24 * u, y: cy + 392 * u, angle: Math.PI * 0.88, visible: true },
                 rightFoot: { x: cx + 24 * u, y: cy + 392 * u, angle: Math.PI * 0.12, visible: true },
                 leftWrist: { x: cx - 82 * u, y: cy + 200 * u, v: 0 },
@@ -1538,14 +1602,12 @@
             const u = body.u;
             const hu = body.headUnit;
 
-            // 暖金復古暈影
             const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, w * 0.25, w * 0.5, h * 0.5, w * 0.72);
             vig.addColorStop(0, 'rgba(255, 220, 140, 0.04)');
             vig.addColorStop(1, 'rgba(35, 14, 6, 0.62)');
             ctx.fillStyle = vig;
             ctx.fillRect(0, 0, w, h);
 
-            // 飄浮金粉
             particles.forEach(p => {
                 p.y = (p.y + p.vy * 0.6) % 1;
                 const px = p.x * w + Math.sin(t * 0.001 + p.phase) * 12;
@@ -1556,7 +1618,6 @@
                 ctx.fill();
             });
 
-            // 身體：酒紅金繡束腰禮服＋及地巴洛克寬大撐裙
             ctx.save();
             ctx.translate(body.shoulderX, body.shoulderY);
             ctx.rotate(body.shoulderAngle);
@@ -1564,7 +1625,6 @@
             const th = body.torsoHeight;
             const ll = body.legLength;
 
-            // 寬大巴洛克宮廷撐裙（及踝展現高跟鞋）
             const skirtGrad = ctx.createLinearGradient(0, th * 0.85, 0, th + ll * 0.92);
             skirtGrad.addColorStop(0, '#78152d');
             skirtGrad.addColorStop(0.55, '#590d20');
@@ -1581,7 +1641,6 @@
             ctx.fill();
             ctx.stroke();
 
-            // 裙身金色刺繡垂紋與中央錦緞門襟
             ctx.fillStyle = 'rgba(245, 225, 164, 0.2)';
             ctx.beginPath();
             ctx.moveTo(-sw * 0.14, th * 0.92);
@@ -1591,7 +1650,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // 左右宮廷蓬袖
             [-1, 1].forEach(dir => {
                 ctx.fillStyle = '#8f1d38';
                 ctx.strokeStyle = '#e8c468';
@@ -1602,7 +1660,6 @@
                 ctx.stroke();
             });
 
-            // 束腰馬甲
             ctx.fillStyle = '#661126';
             ctx.strokeStyle = '#e8c468';
             ctx.lineWidth = 2.2 * u;
@@ -1615,7 +1672,6 @@
             ctx.fill();
             ctx.stroke();
 
-            // 白色皺褶蕾絲拉夫領
             const ruffles = 13;
             for (let i = 0; i < ruffles; i++) {
                 const angle = Math.PI * 0.1 + (i / (ruffles - 1)) * Math.PI * 0.8;
@@ -1631,16 +1687,13 @@
             }
             ctx.restore();
 
-            // 雙腳：宮廷紅鞋跟＋金色方扣高跟鞋
             [body.leftFoot, body.rightFoot].forEach((ft, idx) => {
                 ctx.save();
                 ctx.translate(ft.x, ft.y);
                 const dir = idx === 0 ? -1 : 1;
                 ctx.scale(dir, 1);
-                // 紅鞋跟
                 ctx.fillStyle = '#b91c1c';
                 ctx.fillRect(-16 * u, 4 * u, 9 * u, 16 * u);
-                // 象牙白宮廷鞋身
                 ctx.fillStyle = '#fef3c7';
                 ctx.strokeStyle = '#b45309';
                 ctx.lineWidth = 1.8 * u;
@@ -1653,13 +1706,11 @@
                 ctx.closePath();
                 ctx.fill();
                 ctx.stroke();
-                // 金色鞋扣
                 ctx.fillStyle = '#f59e0b';
                 ctx.fillRect(4 * u, 2 * u, 11 * u, 8 * u);
                 ctx.restore();
             });
 
-            // 頭部：路易十四羽毛王冠
             ctx.save();
             ctx.translate(body.headX, body.headY);
             ctx.rotate(body.headAngle);
@@ -1701,7 +1752,7 @@
             ctx.restore();
         }
 
-        // --- (2) 浪漫芭蕾：精靈花冠 + 仙女翅膀 + 及踝白色浪漫薄紗長裙 + 絲帶舞鞋 ---
+        // --- (2) 浪漫芭蕾：精靈花冠 + 仙女翅膀 + 隨舉腿動態掀揚的及踝白色薄紗長裙 + 絲帶舞鞋 ---
         function drawRomanticFilter(w, h, body, t) {
             const u = body.u;
             const hu = body.headUnit;
@@ -1713,14 +1764,15 @@
             ctx.fillStyle = glow;
             ctx.fillRect(0, 0, w, h);
 
+            // 側身舉腿（如 Arabesque）時自動維持合理馬甲寬度，避免側身投影過窄
+            const bodiceW = Math.max(body.shoulderWidth, body.torsoHeight * 0.46);
+            const th = body.torsoHeight;
+
+            // 1. 仙女翅膀與白色浪漫蕾絲馬甲上衣
             ctx.save();
             ctx.translate(body.shoulderX, body.shoulderY);
             ctx.rotate(body.shoulderAngle);
-            const sw = body.shoulderWidth;
-            const th = body.torsoHeight;
-            const ll = body.legLength;
 
-            // 仙女翅膀
             const flap = Math.sin(t * 0.0032) * 0.08;
             [-1, 1].forEach(dir => {
                 ctx.save();
@@ -1730,49 +1782,107 @@
                 ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
                 ctx.lineWidth = 1.6 * u;
                 ctx.beginPath();
-                ctx.moveTo(sw * 0.32, -8 * u);
-                ctx.bezierCurveTo(sw * 0.85, -90 * u, sw * 1.32, -45 * u, sw * 1.05, 16 * u);
-                ctx.quadraticCurveTo(sw * 0.65, 30 * u, sw * 0.32, 12 * u);
+                ctx.moveTo(bodiceW * 0.32, -8 * u);
+                ctx.bezierCurveTo(bodiceW * 0.85, -90 * u, bodiceW * 1.32, -45 * u, bodiceW * 1.05, 16 * u);
+                ctx.quadraticCurveTo(bodiceW * 0.65, 30 * u, bodiceW * 0.32, 12 * u);
                 ctx.closePath();
                 ctx.fill();
                 ctx.stroke();
                 ctx.restore();
             });
 
-            // 白色蕾絲馬甲
             ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
             ctx.lineWidth = 1.6 * u;
             ctx.beginPath();
-            ctx.moveTo(-sw * 0.46, 8 * u);
-            ctx.quadraticCurveTo(0, 30 * u, sw * 0.46, 8 * u);
-            ctx.lineTo(sw * 0.3, th * 0.88);
-            ctx.quadraticCurveTo(0, th * 0.98, -sw * 0.3, th * 0.88);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
-            // 及踝白色輕盈薄紗長裙 (Romantic Tutu)
-            const skirtSway = Math.sin(t * 0.0025) * 10 * u;
-            ctx.fillStyle = 'rgba(242, 246, 255, 0.46)';
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
-            ctx.beginPath();
-            ctx.moveTo(-sw * 0.3, th * 0.88);
-            ctx.quadraticCurveTo(-sw * 0.85 + skirtSway, th + ll * 0.4, -sw * 0.92 + skirtSway, th + ll * 0.88);
-            ctx.quadraticCurveTo(0 + skirtSway * 0.5, th + ll * 0.96, sw * 0.92 + skirtSway, th + ll * 0.88);
-            ctx.quadraticCurveTo(sw * 0.85 + skirtSway, th + ll * 0.4, sw * 0.3, th * 0.88);
+            ctx.moveTo(-bodiceW * 0.46, 8 * u);
+            ctx.quadraticCurveTo(0, 30 * u, bodiceW * 0.46, 8 * u);
+            ctx.lineTo(bodiceW * 0.32, th * 0.92);
+            ctx.quadraticCurveTo(0, th * 1.02, -bodiceW * 0.32, th * 0.92);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
             ctx.restore();
 
-            // 雙腳：粉白交叉緞帶早期硬鞋
+            // 2. 動態雙腿跟隨浪漫薄紗長裙（當單腿高舉時，該側裙襬順著大腿與膝蓋向上揚起覆蓋）
+            const leftLeg = body.leftLeg;
+            const rightLeg = body.rightLeg;
+            const waistHalfW = bodiceW * 0.32;
+            const cosS = Math.cos(body.shoulderAngle);
+            const sinS = Math.sin(body.shoulderAngle);
+
+            const wxL = body.hipX - waistHalfW * cosS;
+            const wyL = body.hipY - waistHalfW * sinS;
+            const wxR = body.hipX + waistHalfW * cosS;
+            const wyR = body.hipY + waistHalfW * sinS;
+
+            const skirtSway = Math.sin(t * 0.0025) * 6 * u;
+            const leftFlareAngle = leftLeg.angleFromDown - 0.16;
+            const rightFlareAngle = rightLeg.angleFromDown + 0.16;
+            const leftSkirtLen = leftLeg.len * 0.86;
+            const rightSkirtLen = rightLeg.len * 0.86;
+
+            const lx = wxL + Math.sin(leftFlareAngle) * leftSkirtLen + skirtSway;
+            const ly = wyL + Math.cos(leftFlareAngle) * leftSkirtLen;
+            const rx = wxR + Math.sin(rightFlareAngle) * rightSkirtLen + skirtSway;
+            const ry = wyR + Math.cos(rightFlareAngle) * rightSkirtLen;
+
+            const leftCtrlX = (wxL + leftLeg.knee.x) * 0.5 - 12 * u;
+            const leftCtrlY = (wyL + leftLeg.knee.y) * 0.5 - 8 * u;
+            const rightCtrlX = (wxR + rightLeg.knee.x) * 0.5 + 12 * u;
+            const rightCtrlY = (wyR + rightLeg.knee.y) * 0.5 - 8 * u;
+
+            const legSpread = Math.abs(rightFlareAngle - leftFlareAngle);
+            const hemSag = Math.max(12 * u, (1 - Math.min(1, legSpread / 2.2)) * 26 * u);
+            const midHemX = (lx + rx) * 0.5;
+            const midHemY = (ly + ry) * 0.5 + hemSag;
+
+            ctx.save();
+            ctx.fillStyle = 'rgba(224, 232, 255, 0.34)';
+            ctx.beginPath();
+            ctx.moveTo(wxL, wyL);
+            ctx.quadraticCurveTo(leftCtrlX, leftCtrlY, lx * 0.96 + wxL * 0.04, ly * 0.96 + wyL * 0.04);
+            ctx.quadraticCurveTo(midHemX, midHemY - 8 * u, rx * 0.96 + wxR * 0.04, ry * 0.96 + wyR * 0.04);
+            ctx.quadraticCurveTo(rightCtrlX, rightCtrlY, wxR, wyR);
+            ctx.closePath();
+            ctx.fill();
+
+            const tulleGrad = ctx.createLinearGradient(body.hipX, body.hipY, midHemX, midHemY);
+            tulleGrad.addColorStop(0, 'rgba(255, 255, 255, 0.72)');
+            tulleGrad.addColorStop(0.65, 'rgba(242, 246, 255, 0.48)');
+            tulleGrad.addColorStop(1, 'rgba(225, 235, 255, 0.30)');
+            ctx.fillStyle = tulleGrad;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
+            ctx.lineWidth = 1.6 * u;
+            ctx.beginPath();
+            ctx.moveTo(wxL, wyL);
+            ctx.quadraticCurveTo(leftCtrlX, leftCtrlY, lx, ly);
+            ctx.quadraticCurveTo(midHemX, midHemY, rx, ry);
+            ctx.quadraticCurveTo(rightCtrlX, rightCtrlY, wxR, wyR);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+            ctx.lineWidth = 1.1 * u;
+            [0.25, 0.5, 0.75].forEach(ratio => {
+                const topX = wxL + (wxR - wxL) * ratio;
+                const topY = wyL + (wyR - wyL) * ratio;
+                const botX = (1 - ratio) * (1 - ratio) * lx + 2 * (1 - ratio) * ratio * midHemX + ratio * ratio * rx;
+                const botY = (1 - ratio) * (1 - ratio) * ly + 2 * (1 - ratio) * ratio * midHemY + ratio * ratio * ry;
+                ctx.beginPath();
+                ctx.moveTo(topX, topY);
+                ctx.lineTo(botX, botY);
+                ctx.stroke();
+            });
+            ctx.restore();
+
+            // 3. 浪漫早期絲帶舞鞋
             [body.leftFoot, body.rightFoot].forEach((ft, idx) => {
                 ctx.save();
                 ctx.translate(ft.x, ft.y);
                 const dir = idx === 0 ? -1 : 1;
                 ctx.scale(dir, 1);
-                // 腳踝交叉絲帶
                 ctx.strokeStyle = 'rgba(255, 228, 238, 0.9)';
                 ctx.lineWidth = 2.2 * u;
                 ctx.beginPath();
@@ -1781,7 +1891,6 @@
                 ctx.moveTo(8 * u, -24 * u);
                 ctx.lineTo(-8 * u, -10 * u);
                 ctx.stroke();
-                // 粉白緞面舞鞋
                 ctx.fillStyle = '#fce7f3';
                 ctx.strokeStyle = '#f9a8d4';
                 ctx.lineWidth = 1.6 * u;
@@ -1792,7 +1901,7 @@
                 ctx.restore();
             });
 
-            // 頭部：精靈珍珠花環
+            // 4. 浪漫精靈花環頭飾
             ctx.save();
             ctx.translate(body.headX, body.headY + 12 * hu);
             ctx.rotate(body.headAngle);
@@ -1816,7 +1925,7 @@
             }
             ctx.restore();
 
-            // 飄落花瓣微塵
+            // 5. 月光微塵粒子
             particles.forEach((p, idx) => {
                 p.y = (p.y + p.vy * 0.75) % 1;
                 const px = p.x * w + Math.sin(t * 0.0018 + p.phase) * 20;
@@ -1833,7 +1942,6 @@
             const u = body.u;
             const hu = body.headUnit;
 
-            // 劇院聚光燈
             const spot = ctx.createRadialGradient(body.shoulderX, 0, w * 0.04, body.shoulderX, h * 0.45, w * 0.68);
             spot.addColorStop(0, 'rgba(255, 244, 225, 0.28)');
             spot.addColorStop(0.55, 'rgba(255, 230, 240, 0.06)');
@@ -1844,10 +1952,9 @@
             ctx.save();
             ctx.translate(body.shoulderX, body.shoulderY);
             ctx.rotate(body.shoulderAngle);
-            const sw = body.shoulderWidth;
+            const sw = Math.max(body.shoulderWidth, body.torsoHeight * 0.45);
             const th = body.torsoHeight;
 
-            // 細肩帶與古典天鵝馬甲
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
             ctx.lineWidth = 2.8 * u;
             ctx.beginPath();
@@ -1869,7 +1976,6 @@
             ctx.fill();
             ctx.stroke();
 
-            // 短而平挺的盤狀硬式蓬蓬裙 (Classical Tutu)
             const tutuY = th * 0.94;
             for (let layer = 2; layer >= 0; layer--) {
                 ctx.fillStyle = layer === 0 ? 'rgba(255, 255, 255, 0.88)' : 'rgba(255, 232, 244, 0.56)';
@@ -1882,13 +1988,11 @@
             }
             ctx.restore();
 
-            // 雙腳：成熟粉紅緞面方頭硬鞋＋足尖星芒
             [body.leftFoot, body.rightFoot].forEach((ft, idx) => {
                 ctx.save();
                 ctx.translate(ft.x, ft.y);
                 const dir = idx === 0 ? -1 : 1;
                 ctx.scale(dir, 1);
-                // 緞帶綁帶
                 ctx.strokeStyle = '#f472b6';
                 ctx.lineWidth = 2 * u;
                 ctx.beginPath();
@@ -1897,7 +2001,6 @@
                 ctx.moveTo(7 * u, -24 * u);
                 ctx.lineTo(-7 * u, -10 * u);
                 ctx.stroke();
-                // 粉紅硬鞋方頭鞋身
                 ctx.fillStyle = '#fbcfe8';
                 ctx.strokeStyle = '#ec4899';
                 ctx.lineWidth = 1.8 * u;
@@ -1910,7 +2013,6 @@
                 ctx.closePath();
                 ctx.fill();
                 ctx.stroke();
-                // 足尖星芒
                 ctx.fillStyle = '#ffffff';
                 ctx.beginPath();
                 ctx.arc(8 * u, 19 * u, 4 * u, 0, Math.PI * 2);
@@ -1918,14 +2020,26 @@
                 ctx.restore();
             });
 
-            // 頭部：天鵝鑽石皇冠
             ctx.save();
             ctx.translate(body.headX, body.headY + 6 * hu);
             ctx.rotate(body.headAngle);
+            [-1, 1].forEach(dir => {
+                ctx.save();
+                ctx.scale(dir, 1);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+                for (let f = 0; f < 3; f++) {
+                    ctx.save();
+                    ctx.translate(44 * hu, 14 * hu);
+                    ctx.rotate(-0.45 + f * 0.28);
+                    ctx.beginPath();
+                    ctx.ellipse(20 * hu, 0, 22 * hu, 6.5 * hu, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+                ctx.restore();
+            });
             ctx.strokeStyle = '#f8fafc';
-            ctx.lineWidth = 3 * hu;
-            ctx.shadowColor = 'rgba(255, 255, 255, 0.85)';
-            ctx.shadowBlur = 10;
+            ctx.lineWidth = 2.8 * hu;
             ctx.beginPath();
             ctx.moveTo(-46 * hu, 10 * hu);
             ctx.quadraticCurveTo(-22 * hu, -22 * hu, 0, -42 * hu);
@@ -1935,15 +2049,33 @@
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
             ctx.moveTo(0, -54 * hu);
-            ctx.lineTo(7 * hu, -40 * hu);
+            ctx.lineTo(6.5 * hu, -40 * hu);
             ctx.lineTo(0, -28 * hu);
-            ctx.lineTo(-7 * hu, -40 * hu);
+            ctx.lineTo(-6.5 * hu, -40 * hu);
             ctx.closePath();
             ctx.fill();
             ctx.restore();
+
+            particles.slice(0, 18).forEach((p, i) => {
+                const twinkle = 0.25 + 0.75 * Math.abs(Math.sin(t * 0.0035 + p.phase));
+                const px = p.x * w;
+                const py = p.y * h * 0.85;
+                const sz = p.r * 2.2 * twinkle;
+                ctx.save();
+                ctx.translate(px, py);
+                ctx.fillStyle = i % 2 === 0 ? `rgba(255, 255, 255, ${twinkle})` : `rgba(255, 224, 178, ${twinkle})`;
+                ctx.beginPath();
+                ctx.moveTo(0, -sz);
+                ctx.quadraticCurveTo(0, 0, sz, 0);
+                ctx.quadraticCurveTo(0, 0, 0, sz);
+                ctx.quadraticCurveTo(0, 0, -sz, 0);
+                ctx.quadraticCurveTo(0, 0, 0, -sz);
+                ctx.fill();
+                ctx.restore();
+            });
         }
 
-        // --- (4) 現代芭蕾：極簡斜肩舞衣 + 雙手幾何光軌 + 赤足當代光環 ---
+        // --- (4) 現代芭蕾：極簡斜肩解構舞衣 + 幾何光軌 + 赤足當代光環 ---
         function drawContemporaryFilter(w, h, body, t) {
             const u = body.u;
 
@@ -1962,7 +2094,6 @@
             ctx.fillRect(0, 0, w, h);
             ctx.restore();
 
-            // 極簡不對稱斜肩現代舞衣
             ctx.save();
             ctx.translate(body.shoulderX, body.shoulderY);
             ctx.rotate(body.shoulderAngle);
@@ -1976,40 +2107,38 @@
             ctx.moveTo(-sw * 0.44, -4 * u);
             ctx.lineTo(-sw * 0.16, -2 * u);
             ctx.lineTo(sw * 0.36, th * 0.32);
-            ctx.lineTo(sw * 0.3, th * 1.18);
+            ctx.lineTo(sw * 0.3, th * 1.15);
             ctx.lineTo(-sw * 0.36, th * 0.98);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
             ctx.strokeStyle = 'rgba(244, 114, 182, 0.9)';
-            ctx.lineWidth = 2.4 * u;
+            ctx.lineWidth = 2.5 * u;
             ctx.beginPath();
             ctx.moveTo(-sw * 0.38, th * 0.28);
             ctx.lineTo(sw * 0.34, th * 0.62);
             ctx.stroke();
             ctx.restore();
 
-            // 雙腳：赤足當代幾何光環
-            [body.leftFoot, body.rightFoot].forEach((ft, idx) => {
-                ctx.save();
-                ctx.translate(ft.x, ft.y + 8 * u);
-                ctx.strokeStyle = idx === 0 ? 'rgba(56, 189, 248, 0.88)' : 'rgba(244, 114, 182, 0.88)';
-                ctx.lineWidth = 2 * u;
-                ctx.beginPath();
-                ctx.ellipse(0, 0, 24 * u, 7 * u, 0, 0, Math.PI * 2);
-                ctx.stroke();
-                ctx.restore();
-            });
+            ctx.save();
+            ctx.translate(body.shoulderX, body.shoulderY + body.torsoHeight * 0.2);
+            const rot = t * 0.0008;
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+            ctx.lineWidth = 2.2 * u;
+            ctx.setLineDash([18 * u, 10 * u]);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, body.shoulderWidth * 0.92, body.shoulderWidth * 0.48, -0.35 + Math.sin(rot) * 0.12, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
 
-            // 雙手手腕霓虹光軌
             if (body.isTracked) {
                 ['left', 'right'].forEach((side, idx) => {
                     const trail = state.wristTrails[side];
                     if (trail.length > 2) {
                         ctx.save();
                         ctx.strokeStyle = idx === 0 ? 'rgba(56, 189, 248, 0.9)' : 'rgba(244, 114, 182, 0.9)';
-                        ctx.lineWidth = 3.2 * u;
+                        ctx.lineWidth = 3.5 * u;
                         ctx.lineCap = 'round';
                         ctx.beginPath();
                         trail.forEach((pt, i) => {
@@ -2021,6 +2150,31 @@
                     }
                 });
             }
+
+            [body.leftFoot, body.rightFoot].forEach(ft => {
+                ctx.save();
+                ctx.translate(ft.x, ft.y + 8 * u);
+                ctx.strokeStyle = 'rgba(34, 211, 238, 0.88)';
+                ctx.lineWidth = 2 * u;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 22 * u, 8 * u, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.strokeStyle = 'rgba(244, 114, 182, 0.85)';
+                ctx.beginPath();
+                ctx.arc(0, -14 * u, 9 * u, 0, Math.PI);
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+            ctx.lineWidth = 2;
+            const m = 18, len = 22;
+            ctx.beginPath(); ctx.moveTo(m, m + len); ctx.lineTo(m, m); ctx.lineTo(m + len, m); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(w - m - len, m); ctx.lineTo(w - m, m); ctx.lineTo(w - m, m + len); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(m, h - m - len); ctx.lineTo(m, h - m); ctx.lineTo(m + len, h - m); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(w - m - len, h - m); ctx.lineTo(w - m, h - m); ctx.lineTo(w - m, h - m - len); ctx.stroke();
+            ctx.restore();
         }
 
         function drawSkeletonOverlay(w, h) {
@@ -2029,7 +2183,7 @@
             const connections = [
                 [2, 5], [7, 8], [11, 12], [11, 13], [13, 15],
                 [12, 14], [14, 16], [11, 23], [12, 24], [23, 24],
-                [23, 25], [25, 27], [27, 31], [24, 26], [26, 28], [28, 32]
+                [23, 25], [25, 27], [24, 26], [26, 28]
             ];
             ctx.save();
             ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
@@ -2044,10 +2198,10 @@
                     ctx.stroke();
                 }
             });
-            [0, 2, 5, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28, 31, 32].forEach(idx => {
+            [0, 2, 5, 11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach(idx => {
                 const p = mapLandmarkToCanvas(lms[idx], w, h);
                 if (p.v > 0.45) {
-                    ctx.fillStyle = idx <= 5 ? '#f5e1a4' : '#38bdf8';
+                    ctx.fillStyle = idx <= 5 ? '#f5e1a4' : (idx >= 27 ? '#f472b6' : '#38bdf8');
                     ctx.beginPath();
                     ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
                     ctx.fill();
@@ -2158,7 +2312,6 @@
             document.getElementById('detailStyle').textContent = era.style;
         }
 
-        // 檢核是否已開啟鏡頭，防止誤拍虛擬示範模特
         function ensureCameraActiveForCapture() {
             if (state.sourceType !== 'camera' || !state.cameraStream || videoEl.readyState < 2) {
                 playTone([330, 277.18], 0.18, 'triangle');
@@ -2173,7 +2326,6 @@
             return true;
         }
 
-        // 通用倒數拍攝計時器
         function runCountdownThen(callback) {
             if (state.isCountingDown) return;
             if (!ensureCameraActiveForCapture()) return;
@@ -2200,7 +2352,6 @@
             }, 1000);
         }
 
-        // 擷取目前畫布並印上底部浮水印
         function captureCanvasWithBanner(labelText) {
             playTone([880, 1174.66], 0.12, 'triangle');
             const snapCanvas = document.createElement('canvas');
@@ -2310,7 +2461,6 @@
             return pose ? pose.imgFile : '';
         }
 
-        // 自動容錯不同大小寫或常見副檔名 (.jpg -> .JPG -> .png -> .jpeg -> 備援向量圖)
         function handlePoseImgError(imgEl, eraId) {
             const step = parseInt(imgEl.dataset.retry || '0', 10);
             const candidates = [
@@ -2369,9 +2519,7 @@
                 state.customPoseImages[eraId] = dataUrl;
                 try {
                     localStorage.setItem(`ballet_custom_pose_${eraId}`, dataUrl);
-                } catch (err) {
-                    // 若圖片較大超過瀏覽器儲存上限，仍保留於本次操作畫面中
-                }
+                } catch (err) {}
                 const previewImg = document.getElementById('modalPosePreviewImg');
                 if (previewImg) {
                     previewImg.style.display = 'block';
@@ -2428,7 +2576,6 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-2.5 items-stretch">
-                        <!-- 左側：代表作參考照（點擊可放大並可抽換） -->
                         <div onclick="openRefPhotoModal('${pose.era}')" title="點擊全螢幕放大檢視動作細節" class="rounded-lg overflow-hidden border border-gold-400/30 bg-black aspect-[4/3] relative cursor-zoom-in group">
                             <img src="${refSrc}" data-retry="0" alt="${pose.workTitle}" class="w-full h-full object-cover group-hover:scale-105 transition"
                                  onerror="handlePoseImgError(this, '${pose.era}')">
@@ -2436,7 +2583,6 @@
                             <span class="absolute bottom-1 right-1 bg-black/75 text-[10px] text-gold-300 px-1.5 py-0.5 rounded">🔍 點擊放大</span>
                         </div>
 
-                        <!-- 右側：學生模仿實拍照 -->
                         <div class="rounded-lg overflow-hidden border border-dashed ${userPhoto ? 'border-emerald-400/50' : 'border-white/20'} bg-theater-900/90 aspect-[4/3] relative flex items-center justify-center">
                             ${userPhoto
                                 ? `<img src="${userPhoto}" class="w-full h-full object-cover"><span class="absolute bottom-1 left-1 bg-emerald-950/85 text-[10px] text-emerald-300 px-1.5 py-0.5 rounded">✓ 現場實拍</span>`
@@ -2467,7 +2613,6 @@
             if (!ensureCameraActiveForCapture()) return;
             const pose = STAGE2_POSES.find(p => p.era === eraId);
             if (!pose) return;
-            // 同步切換該時期濾鏡，讓模仿更有臨場感
             selectEra(eraId, true);
             const doCap = () => {
                 const url = captureCanvasWithBanner(`💃 ${pose.workTitle}｜${getGroupHeaderLabel()}`);
@@ -2489,7 +2634,6 @@
             await exportFourGridCollage(state.stage2Photos, `芭蕾四大時期經典舞碼模仿｜${label}`, `芭蕾舞碼模仿拼貼_${label}.png`);
         }
 
-        // 輔助載入圖片 Promise（確保匯出拼貼或證書時照片 100% 繪製完成）
         function loadImageAsync(src) {
             return new Promise((resolve) => {
                 if (!src) {
@@ -2501,6 +2645,93 @@
                 img.onerror = () => resolve(null);
                 img.src = src;
             });
+        }
+
+        /* =====================================================================
+         * 9.5 Chrome 與平板通用圖片匯出與預覽視窗機制 (Blob URL + 預覽保存)
+         * ===================================================================== */
+        let currentExportBlobUrl = null;
+        let currentExportBlob = null;
+        let currentExportFileName = 'ballet_result.png';
+
+        function closeExportModal() {
+            document.getElementById('exportPreviewModal').classList.add('hidden');
+        }
+
+        async function shareExportedImage() {
+            if (!currentExportBlob || !navigator.share) return;
+            try {
+                const file = new File([currentExportBlob], currentExportFileName, { type: 'image/png' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        files: [file],
+                        title: currentExportFileName
+                    });
+                }
+            } catch (e) { /* 使用者取消分享 */ }
+        }
+
+        function presentAndDownloadCanvas(canvasEl, fileName, modalTitle) {
+            currentExportFileName = fileName;
+            const triggerDownloadWithUrl = (url, blobObj = null) => {
+                if (currentExportBlobUrl && currentExportBlobUrl.startsWith('blob:')) {
+                    try { URL.revokeObjectURL(currentExportBlobUrl); } catch (e) {}
+                }
+                currentExportBlobUrl = url;
+                currentExportBlob = blobObj;
+
+                // 更新預覽燈箱（確保在 Chrome 預覽框或平板上都能直接儲存）
+                const previewImg = document.getElementById('exportPreviewImg');
+                const dlLink = document.getElementById('exportDirectDownloadLink');
+                const titleEl = document.getElementById('exportModalTitle');
+                const shareBtn = document.getElementById('btnNativeShareExport');
+
+                if (previewImg) previewImg.src = url;
+                if (dlLink) {
+                    dlLink.href = url;
+                    dlLink.download = fileName;
+                }
+                if (titleEl) titleEl.textContent = modalTitle;
+
+                if (shareBtn) {
+                    let canShareFile = false;
+                    try {
+                        if (blobObj && navigator.canShare) {
+                            const f = new File([blobObj], fileName, { type: 'image/png' });
+                            canShareFile = navigator.canShare({ files: [f] });
+                        }
+                    } catch (e) {}
+                    shareBtn.classList.toggle('hidden', !canShareFile);
+                }
+
+                document.getElementById('exportPreviewModal').classList.remove('hidden');
+
+                // 同步掛載到 DOM 觸發標準瀏覽器下載
+                try {
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = fileName;
+                    a.style.display = 'none';
+                    document.body.appendChild(a);
+                    a.click();
+                    setTimeout(() => {
+                        if (a.parentNode) document.body.removeChild(a);
+                    }, 300);
+                } catch (e) {}
+            };
+
+            if (canvasEl.toBlob) {
+                canvasEl.toBlob((blob) => {
+                    if (blob) {
+                        const blobUrl = URL.createObjectURL(blob);
+                        triggerDownloadWithUrl(blobUrl, blob);
+                    } else {
+                        triggerDownloadWithUrl(canvasEl.toDataURL('image/png'), null);
+                    }
+                }, 'image/png');
+            } else {
+                triggerDownloadWithUrl(canvasEl.toDataURL('image/png'), null);
+            }
         }
 
         // 共用 2x2 四格拼貼匯出函式
@@ -2555,11 +2786,8 @@
                 }
             });
 
-            const a = document.createElement('a');
-            a.download = fileName;
-            a.href = c.toDataURL('image/png');
-            a.click();
-            showToast('四格拼貼照片已下載！', 'success');
+            presentAndDownloadCanvas(c, fileName, titleText);
+            showToast('四格拼貼照片已生成，可立即下載或儲存！', 'success');
         }
 
         /* =====================================================================
@@ -2754,21 +2982,18 @@
             c.height = 1260;
             const g = c.getContext('2d');
 
-            // 深紫舞台背景漸層
             const bg = g.createLinearGradient(0, 0, 1200, 1260);
             bg.addColorStop(0, '#1e1424');
             bg.addColorStop(1, '#100a14');
             g.fillStyle = bg;
             g.fillRect(0, 0, 1200, 1260);
 
-            // 雙層金色邊框
             g.strokeStyle = '#e8c468';
             g.lineWidth = 6;
             g.strokeRect(20, 20, 1160, 1220);
             g.lineWidth = 1.5;
             g.strokeRect(32, 32, 1136, 1196);
 
-            // 頂部標題與組別成員資料
             g.fillStyle = '#e8c468';
             g.font = 'bold 34px "Noto Serif TC", serif';
             g.fillText('🩰 國中表演藝術｜芭蕾四大時期三階段自主學習認證書', 56, 86);
@@ -2787,7 +3012,6 @@
             g.font = '18px "Noto Sans TC", sans-serif';
             g.fillText(membersText, 56, 166);
 
-            // 分隔線
             g.strokeStyle = 'rgba(232, 196, 104, 0.35)';
             g.lineWidth = 1.5;
             g.beginPath();
@@ -2795,7 +3019,7 @@
             g.lineTo(1144, 188);
             g.stroke();
 
-            // Stage 1：四時期濾鏡實拍照（橫排 4 張）
+            // Stage 1：四時期濾鏡實拍照
             const s1Done = s1Images.filter(Boolean).length;
             g.fillStyle = '#e8c468';
             g.font = 'bold 22px "Noto Serif TC", serif';
@@ -2830,7 +3054,7 @@
                 g.fillText(`${era.icon} ${era.name}`, x, y + cardH + 22);
             });
 
-            // Stage 2：四大經典舞碼姿勢模仿實拍照（橫排 4 張）
+            // Stage 2：四大經典舞碼姿勢模仿實拍照
             const s2Done = s2Images.filter(Boolean).length;
             g.fillStyle = '#e8c468';
             g.font = 'bold 22px "Noto Serif TC", serif';
@@ -2894,17 +3118,13 @@
             g.fillText(`✓ Stage 2 經典舞碼模仿：${s2Done} / 4 張`, 86, 1016);
             g.fillText(`✓ Stage 3 物件時期分類：答對 ${correctCount} / 10 個物件`, 86, 1056);
 
-            // 底部署名與日期
             g.fillStyle = '#a8a29e';
             g.font = '16px "Noto Sans TC", sans-serif';
             const nowStr = new Date().toLocaleDateString('zh-TW');
             g.fillText(`完成日期：${nowStr} ｜ 自主調節學習 (NTSRL) 肢體感知數位教材／新北市立中平國中 黃翊倫教師製作`, 56, 1185);
 
-            const link = document.createElement('a');
-            link.download = `芭蕾三階段學習成果證書_${groupLabel}.png`;
-            link.href = c.toDataURL('image/png');
-            link.click();
-            showToast('三階段學習成果證書（含實拍照）已下載！', 'success');
+            presentAndDownloadCanvas(c, `芭蕾三階段學習成果證書_${groupLabel}.png`, `芭蕾三階段學習成果證書｜${groupLabel}`);
+            showToast('三階段學習成果證書（含實拍照）已生成，可立即下載或儲存！', 'success');
         }
 
         function copyFinalReport() {
