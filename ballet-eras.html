@@ -203,16 +203,16 @@
 
     <!-- 拼貼照與學習證書匯出預覽視窗（確保 Chrome 與平板皆可順利下載或長按儲存） -->
     <div id="exportPreviewModal" onclick="closeExportModal()" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-        <div onclick="event.stopPropagation()" class="glass-panel rounded-2xl max-w-2xl w-full p-4 sm:p-5 space-y-3 border border-gold-400/50 shadow-2xl animate-fade-up">
+        <div onclick="event.stopPropagation()" class="glass-panel rounded-2xl max-w-4xl w-full p-4 sm:p-5 space-y-3 border border-gold-400/50 shadow-2xl animate-fade-up">
             <div class="flex items-center justify-between gap-2">
                 <div>
-                    <span class="text-xs font-bold text-gold-400">📜 學習成果圖檔已生成</span>
+                    <span class="text-xs font-bold text-gold-400">📜 高清橫式學習成果圖檔已生成</span>
                     <h3 id="exportModalTitle" class="font-serif font-bold text-lg text-white">芭蕾學習成果證書</h3>
                 </div>
                 <button type="button" onclick="closeExportModal()" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-stone-200 flex items-center justify-center transition">✕</button>
             </div>
-            <div class="w-full max-h-[58vh] overflow-auto rounded-xl bg-theater-950 border border-white/15 p-2 flex items-center justify-center">
-                <img id="exportPreviewImg" src="" alt="匯出成果圖" class="max-h-[54vh] w-auto object-contain rounded-lg shadow-lg">
+            <div class="w-full max-h-[62vh] overflow-auto rounded-xl bg-theater-950 border border-white/15 p-2 flex justify-center items-center">
+                <img id="exportPreviewImg" src="" alt="匯出成果圖" class="max-h-[58vh] w-auto max-w-full object-contain rounded-lg shadow-lg">
             </div>
             <p class="text-xs text-amber-200 bg-amber-950/50 border border-amber-400/30 rounded-xl px-3 py-2 leading-relaxed">
                 💡 若 Chrome 未自動下載或處於預覽框內，請點擊下方<strong>「⬇️ 下載 PNG 圖片」</strong>，或直接在上方圖片<strong>按右鍵「另存圖片」</strong>（平板／手機請<strong>長按圖片「儲存圖片」</strong>）。
@@ -517,7 +517,7 @@
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button onclick="downloadFinalCertificate()" class="px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-theater-950 font-bold text-xs sm:text-sm shadow transition flex items-center gap-1.5">
-                        <span>📜</span> 下載三階段學習成果證書（含實拍照）
+                        <span>📜</span> 下載三階段學習成果證書（大圖清晰版）
                     </button>
                     <button onclick="copyFinalReport()" class="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs sm:text-sm border border-white/15 transition">
                         📋 複製學習紀錄
@@ -1099,7 +1099,7 @@
             }
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({
-                    video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+                    video: { facingMode: 'user', width: { ideal: 1440 }, height: { ideal: 1080 } },
                     audio: false
                 });
                 state.cameraStream = stream;
@@ -1191,9 +1191,13 @@
             const wrapper = document.getElementById('canvasWrapper');
             if (!wrapper) return;
             const rect = wrapper.getBoundingClientRect();
-            const dpr = Math.min(window.devicePixelRatio || 1, 2);
-            canvas.width = Math.round(rect.width * dpr);
-            canvas.height = Math.round(rect.height * dpr);
+            if (rect.width <= 0 || rect.height <= 0) return;
+            // 確保畫布內部至少維持 1280x960 高解析度，讓拍照與證書中的照片與文字都清晰銳利
+            const scaleFactor = Math.min(Math.max(window.devicePixelRatio || 1, 1280 / rect.width), 3);
+            canvas.width = Math.round(rect.width * scaleFactor);
+            canvas.height = Math.round(rect.height * scaleFactor);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
         }
         window.addEventListener('resize', resizeCanvas);
 
@@ -1482,7 +1486,6 @@
                     if (ankleRaw.v > 0.35) {
                         ankle = { x: ankleRaw.x + offX, y: ankleRaw.y + offY, v: ankleRaw.v };
                     } else if (kneeRaw.v > 0.35) {
-                        // 若高舉腿時腳踝接近畫面邊緣，依髖到膝蓋向量延伸推算
                         ankle = {
                             x: hip.x + (knee.x - hip.x) * 1.92,
                             y: hip.y + (knee.y - hip.y) * 1.92,
@@ -1764,11 +1767,9 @@
             ctx.fillStyle = glow;
             ctx.fillRect(0, 0, w, h);
 
-            // 側身舉腿（如 Arabesque）時自動維持合理馬甲寬度，避免側身投影過窄
             const bodiceW = Math.max(body.shoulderWidth, body.torsoHeight * 0.46);
             const th = body.torsoHeight;
 
-            // 1. 仙女翅膀與白色浪漫蕾絲馬甲上衣
             ctx.save();
             ctx.translate(body.shoulderX, body.shoulderY);
             ctx.rotate(body.shoulderAngle);
@@ -1804,7 +1805,6 @@
             ctx.stroke();
             ctx.restore();
 
-            // 2. 動態雙腿跟隨浪漫薄紗長裙（當單腿高舉時，該側裙襬順著大腿與膝蓋向上揚起覆蓋）
             const leftLeg = body.leftLeg;
             const rightLeg = body.rightLeg;
             const waistHalfW = bodiceW * 0.32;
@@ -1877,7 +1877,6 @@
             });
             ctx.restore();
 
-            // 3. 浪漫早期絲帶舞鞋
             [body.leftFoot, body.rightFoot].forEach((ft, idx) => {
                 ctx.save();
                 ctx.translate(ft.x, ft.y);
@@ -1901,7 +1900,6 @@
                 ctx.restore();
             });
 
-            // 4. 浪漫精靈花環頭飾
             ctx.save();
             ctx.translate(body.headX, body.headY + 12 * hu);
             ctx.rotate(body.headAngle);
@@ -1925,7 +1923,6 @@
             }
             ctx.restore();
 
-            // 5. 月光微塵粒子
             particles.forEach((p, idx) => {
                 p.y = (p.y + p.vy * 0.75) % 1;
                 const px = p.x * w + Math.sin(t * 0.0018 + p.phase) * 20;
@@ -2352,21 +2349,41 @@
             }, 1000);
         }
 
+        function drawFittedText(context, text, x, y, maxWidth, weight, initialSizePx, fontFamily) {
+            let size = initialSizePx;
+            context.font = `${weight} ${size}px ${fontFamily}`;
+            while (size > 12 && context.measureText(text).width > maxWidth) {
+                size -= 1;
+                context.font = `${weight} ${size}px ${fontFamily}`;
+            }
+            context.fillText(text, x, y, maxWidth);
+        }
+
         function captureCanvasWithBanner(labelText) {
             playTone([880, 1174.66], 0.12, 'triangle');
             const snapCanvas = document.createElement('canvas');
             snapCanvas.width = canvas.width;
             snapCanvas.height = canvas.height;
             const sctx = snapCanvas.getContext('2d');
+            sctx.imageSmoothingEnabled = true;
+            sctx.imageSmoothingQuality = 'high';
             sctx.drawImage(canvas, 0, 0);
 
-            const barH = Math.max(42, snapCanvas.height * 0.085);
-            sctx.fillStyle = 'rgba(18, 13, 20, 0.8)';
+            const barH = Math.max(64, snapCanvas.height * 0.082);
+            sctx.fillStyle = 'rgba(18, 13, 20, 0.84)';
             sctx.fillRect(0, snapCanvas.height - barH, snapCanvas.width, barH);
             sctx.fillStyle = '#e8c468';
-            sctx.font = `bold ${Math.round(barH * 0.42)}px "Noto Serif TC", serif`;
             sctx.textBaseline = 'middle';
-            sctx.fillText(labelText, 16, snapCanvas.height - barH / 2);
+            drawFittedText(
+                sctx,
+                labelText,
+                24,
+                snapCanvas.height - barH / 2,
+                snapCanvas.width - 48,
+                'bold',
+                Math.round(barH * 0.44),
+                '"Noto Serif TC", serif'
+            );
 
             return snapCanvas.toDataURL('image/png');
         }
@@ -2680,7 +2697,6 @@
                 currentExportBlobUrl = url;
                 currentExportBlob = blobObj;
 
-                // 更新預覽燈箱（確保在 Chrome 預覽框或平板上都能直接儲存）
                 const previewImg = document.getElementById('exportPreviewImg');
                 const dlLink = document.getElementById('exportDirectDownloadLink');
                 const titleEl = document.getElementById('exportModalTitle');
@@ -2706,7 +2722,6 @@
 
                 document.getElementById('exportPreviewModal').classList.remove('hidden');
 
-                // 同步掛載到 DOM 觸發標準瀏覽器下載
                 try {
                     const a = document.createElement('a');
                     a.href = url;
@@ -2734,44 +2749,44 @@
             }
         }
 
-        // 共用 2x2 四格拼貼匯出函式
+        // 共用 2x2 四格拼貼匯出函式（高解析大圖版）
         async function exportFourGridCollage(photoMap, titleText, fileName) {
             const keys = ['court', 'romantic', 'classical', 'contemporary'];
             const loadedImages = await Promise.all(keys.map(k => loadImageAsync(photoMap[k])));
 
             const c = document.createElement('canvas');
-            c.width = 1000;
-            c.height = 820;
+            c.width = 1920;
+            c.height = 1560;
             const g = c.getContext('2d');
+            g.imageSmoothingEnabled = true;
+            g.imageSmoothingQuality = 'high';
 
             g.fillStyle = '#140e18';
-            g.fillRect(0, 0, 1000, 820);
+            g.fillRect(0, 0, 1920, 1560);
             g.strokeStyle = '#e8c468';
-            g.lineWidth = 4;
-            g.strokeRect(14, 14, 972, 792);
+            g.lineWidth = 7;
+            g.strokeRect(24, 24, 1872, 1512);
 
             g.fillStyle = '#e8c468';
-            g.font = 'bold 26px "Noto Serif TC", serif';
-            g.fillText(titleText, 36, 56);
+            drawFittedText(g, titleText, 60, 96, 1800, 'bold', 48, '"Noto Serif TC", serif');
 
             const membersStr = getActiveMembersList().map(m => `${m.seat}號 ${m.name}`).join('、');
             g.fillStyle = '#d6d3d1';
-            g.font = '15px "Noto Sans TC", sans-serif';
-            g.fillText(`組員：${membersStr || '未填寫'}`, 36, 84);
+            drawFittedText(g, `組員：${membersStr || '未填寫'}`, 60, 144, 1800, 'normal', 27, '"Noto Sans TC", sans-serif');
 
-            const cellW = 452;
-            const cellH = 330;
+            const cellW = 882;
+            const cellH = 661;
             keys.forEach((k, idx) => {
                 const col = idx % 2;
                 const row = Math.floor(idx / 2);
-                const x = 36 + col * (cellW + 24);
-                const y = 104 + row * (cellH + 22);
+                const x = 60 + col * (cellW + 36);
+                const y = 178 + row * (cellH + 34);
                 const era = ERAS[k];
 
                 g.fillStyle = '#221828';
                 g.fillRect(x, y, cellW, cellH);
-                g.strokeStyle = 'rgba(232, 196, 104, 0.45)';
-                g.lineWidth = 2;
+                g.strokeStyle = 'rgba(232, 196, 104, 0.55)';
+                g.lineWidth = 3.5;
                 g.strokeRect(x, y, cellW, cellH);
 
                 const img = loadedImages[idx];
@@ -2779,7 +2794,7 @@
                     g.drawImage(img, x, y, cellW, cellH);
                 } else {
                     g.fillStyle = '#a8a29e';
-                    g.font = '18px "Noto Sans TC", sans-serif';
+                    g.font = '32px "Noto Sans TC", sans-serif';
                     g.textAlign = 'center';
                     g.fillText(`${era.icon} ${era.name}（尚未拍攝）`, x + cellW / 2, y + cellH / 2);
                     g.textAlign = 'left';
@@ -2787,7 +2802,7 @@
             });
 
             presentAndDownloadCanvas(c, fileName, titleText);
-            showToast('四格拼貼照片已生成，可立即下載或儲存！', 'success');
+            showToast('超高清四格拼貼照片已生成，可立即下載或儲存！', 'success');
         }
 
         /* =====================================================================
@@ -2958,7 +2973,7 @@
             document.getElementById('stage3ResultIcon').textContent = state.stage3Score === 100 ? '👑' : (state.stage3Score >= 80 ? '🏆' : '✨');
             document.getElementById('stage3ResultTitle').textContent = `Stage 3 得分：${state.stage3Score} 分（答對 ${correct} / 10 題）`;
             document.getElementById('stage3ResultDesc').textContent =
-                `階段完成總覽：Stage 1 濾鏡拍照 (${s1Done}/4)、Stage 2 舞碼模仿 (${s2Done}/4)、Stage 3 物件分類 (${correct}/10)。可立即下載學習成果證書（內含實拍照片）！`;
+                `階段完成總覽：Stage 1 濾鏡拍照 (${s1Done}/4)、Stage 2 舞碼模仿 (${s2Done}/4)、Stage 3 物件分類 (${correct}/10)。可立即下載大圖版學習成果證書！`;
 
             if (state.stage3Score >= 80) {
                 playTone([523.25, 659.25, 783.99, 1046.5], 0.24);
@@ -2968,7 +2983,7 @@
         }
 
         /* =====================================================================
-         * 11. 三階段學習成果證書（完整嵌入 Stage 1 與 Stage 2 實拍照片）與複製紀錄
+         * 11. 三階段學習成果證書（超高清 3360×2160 橫式雙欄 2×2 大圖版）與複製紀錄
          * ===================================================================== */
         async function downloadFinalCertificate() {
             const eraKeys = ['court', 'romantic', 'classical', 'contemporary'];
@@ -2977,26 +2992,31 @@
                 Promise.all(eraKeys.map(k => loadImageAsync(state.stage2Photos[k])))
             ]);
 
+            // 採用 3360 x 2160 超高清橫式證書比例（左右雙欄各 2x2 大圖網格，每張照片 760x570 px）
             const c = document.createElement('canvas');
-            c.width = 1200;
-            c.height = 1260;
+            c.width = 3360;
+            c.height = 2160;
             const g = c.getContext('2d');
+            g.imageSmoothingEnabled = true;
+            g.imageSmoothingQuality = 'high';
 
-            const bg = g.createLinearGradient(0, 0, 1200, 1260);
+            const bg = g.createLinearGradient(0, 0, 3360, 2160);
             bg.addColorStop(0, '#1e1424');
+            bg.addColorStop(0.5, '#170f1d');
             bg.addColorStop(1, '#100a14');
             g.fillStyle = bg;
-            g.fillRect(0, 0, 1200, 1260);
+            g.fillRect(0, 0, 3360, 2160);
 
+            // 外層雙線金框
             g.strokeStyle = '#e8c468';
-            g.lineWidth = 6;
-            g.strokeRect(20, 20, 1160, 1220);
-            g.lineWidth = 1.5;
-            g.strokeRect(32, 32, 1136, 1196);
+            g.lineWidth = 12;
+            g.strokeRect(36, 36, 3288, 2088);
+            g.lineWidth = 3;
+            g.strokeRect(57, 57, 3246, 2046);
 
+            // 頂部標題與班級組員資訊
             g.fillStyle = '#e8c468';
-            g.font = 'bold 34px "Noto Serif TC", serif';
-            g.fillText('🩰 國中表演藝術｜芭蕾四大時期三階段自主學習認證書', 56, 86);
+            drawFittedText(g, '🩰 國中表演藝術｜芭蕾四大時期三階段自主學習認證書', 96, 146, 3168, 'bold', 60, '"Noto Serif TC", serif');
 
             const groupLabel = getGroupHeaderLabel();
             const members = getActiveMembersList();
@@ -3005,126 +3025,172 @@
                 : '未填寫組員名單';
 
             g.fillStyle = '#f8f5f0';
-            g.font = 'bold 22px "Noto Sans TC", sans-serif';
-            g.fillText(`班級組別：${groupLabel}`, 56, 132);
+            g.font = 'bold 36px "Noto Sans TC", sans-serif';
+            g.fillText(`班級組別：${groupLabel}`, 96, 222);
 
             g.fillStyle = '#e7e5e4';
-            g.font = '18px "Noto Sans TC", sans-serif';
-            g.fillText(membersText, 56, 166);
+            drawFittedText(g, `組員名單：${membersText}`, 580, 222, 2684, 'normal', 32, '"Noto Sans TC", sans-serif');
 
-            g.strokeStyle = 'rgba(232, 196, 104, 0.35)';
-            g.lineWidth = 1.5;
+            // 頂部分隔線
+            g.strokeStyle = 'rgba(232, 196, 104, 0.45)';
+            g.lineWidth = 3;
             g.beginPath();
-            g.moveTo(56, 188);
-            g.lineTo(1144, 188);
+            g.moveTo(96, 260);
+            g.lineTo(3264, 260);
             g.stroke();
 
-            // Stage 1：四時期濾鏡實拍照
-            const s1Done = s1Images.filter(Boolean).length;
-            g.fillStyle = '#e8c468';
-            g.font = 'bold 22px "Noto Serif TC", serif';
-            g.fillText(`📸 Stage 1｜四時期全身濾鏡定裝實拍（完成 ${s1Done} / 4）`, 56, 226);
+            // 中央垂直分隔線（區隔左側 Stage 1 與右側 Stage 2）
+            g.strokeStyle = 'rgba(232, 196, 104, 0.28)';
+            g.lineWidth = 2.5;
+            g.beginPath();
+            g.moveTo(1680, 290);
+            g.lineTo(1680, 1640);
+            g.stroke();
 
-            const cardW = 258;
-            const cardH = 194;
+            const cardW = 760;
+            const cardH = 570;
+            const colGap = 30;
+            const rowGap = 72;
+            const gridStartY = 366;
+
+            // ================= 左欄：Stage 1 四時期濾鏡大圖（2×2 網格） =================
+            const s1Done = s1Images.filter(Boolean).length;
+            const s1StartX = 96;
+            g.fillStyle = '#e8c468';
+            g.font = 'bold 39px "Noto Serif TC", serif';
+            g.fillText(`📸 Stage 1｜四時期全身濾鏡定裝實拍（完成 ${s1Done} / 4）`, s1StartX, 332);
+
             eraKeys.forEach((k, idx) => {
-                const x = 56 + idx * (cardW + 18);
-                const y = 244;
+                const col = idx % 2;
+                const row = Math.floor(idx / 2);
+                const x = s1StartX + col * (cardW + colGap);
+                const y = gridStartY + row * (cardH + rowGap);
                 const era = ERAS[k];
                 const img = s1Images[idx];
 
                 g.fillStyle = '#24192b';
                 g.fillRect(x, y, cardW, cardH);
-                g.strokeStyle = 'rgba(232, 196, 104, 0.5)';
-                g.lineWidth = 2;
+                g.strokeStyle = 'rgba(232, 196, 104, 0.65)';
+                g.lineWidth = 3.5;
                 g.strokeRect(x, y, cardW, cardH);
 
                 if (img) {
                     g.drawImage(img, x, y, cardW, cardH);
                 } else {
                     g.fillStyle = '#a8a29e';
-                    g.font = '15px "Noto Sans TC", sans-serif';
+                    g.font = '30px "Noto Sans TC", sans-serif';
                     g.textAlign = 'center';
-                    g.fillText(`${era.icon} ${era.name}（未拍攝）`, x + cardW / 2, y + cardH / 2);
+                    g.fillText(`${era.icon} ${era.name}（尚未拍攝）`, x + cardW / 2, y + cardH / 2);
                     g.textAlign = 'left';
                 }
 
                 g.fillStyle = '#fde68a';
-                g.font = 'bold 15px "Noto Sans TC", sans-serif';
-                g.fillText(`${era.icon} ${era.name}`, x, y + cardH + 22);
+                drawFittedText(g, `${era.icon} ${era.name}（${era.period}）`, x + 4, y + cardH + 44, cardW - 8, 'bold', 28, '"Noto Sans TC", sans-serif');
             });
 
-            // Stage 2：四大經典舞碼姿勢模仿實拍照
+            // ================= 右欄：Stage 2 四大經典舞碼姿勢模仿大圖（2×2 網格） =================
             const s2Done = s2Images.filter(Boolean).length;
+            const s2StartX = 1716;
             g.fillStyle = '#e8c468';
-            g.font = 'bold 22px "Noto Serif TC", serif';
-            g.fillText(`💃 Stage 2｜四大經典舞碼姿勢模仿實拍（完成 ${s2Done} / 4）`, 56, 514);
+            g.font = 'bold 39px "Noto Serif TC", serif';
+            g.fillText(`💃 Stage 2｜四大經典舞碼姿勢模仿實拍（完成 ${s2Done} / 4）`, s2StartX, 332);
 
             eraKeys.forEach((k, idx) => {
-                const x = 56 + idx * (cardW + 18);
-                const y = 532;
+                const col = idx % 2;
+                const row = Math.floor(idx / 2);
+                const x = s2StartX + col * (cardW + colGap);
+                const y = gridStartY + row * (cardH + rowGap);
                 const pose = STAGE2_POSES.find(p => p.era === k);
                 const img = s2Images[idx];
 
                 g.fillStyle = '#24192b';
                 g.fillRect(x, y, cardW, cardH);
-                g.strokeStyle = 'rgba(232, 196, 104, 0.5)';
-                g.lineWidth = 2;
+                g.strokeStyle = 'rgba(232, 196, 104, 0.65)';
+                g.lineWidth = 3.5;
                 g.strokeRect(x, y, cardW, cardH);
 
                 if (img) {
                     g.drawImage(img, x, y, cardW, cardH);
                 } else {
                     g.fillStyle = '#a8a29e';
-                    g.font = '15px "Noto Sans TC", sans-serif';
+                    g.font = '30px "Noto Sans TC", sans-serif';
                     g.textAlign = 'center';
-                    g.fillText(`${ERAS[k].name}模仿（未拍攝）`, x + cardW / 2, y + cardH / 2);
+                    g.fillText(`${ERAS[k].name}模仿（尚未拍攝）`, x + cardW / 2, y + cardH / 2);
                     g.textAlign = 'left';
                 }
 
                 g.fillStyle = '#fbcfe8';
-                g.font = 'bold 14px "Noto Sans TC", sans-serif';
-                const shortTitle = pose ? pose.workTitle.slice(0, 15) : ERAS[k].name;
-                g.fillText(shortTitle, x, y + cardH + 22);
+                const fullTitle = pose ? `${ERAS[k].icon} ${pose.workTitle}` : ERAS[k].name;
+                drawFittedText(g, fullTitle, x + 4, y + cardH + 44, cardW - 8, 'bold', 28, '"Noto Sans TC", sans-serif');
             });
 
-            // Stage 3：物件分類成績與總結卡片
+            // ================= 底部橫幅：Stage 3 物件分類成績與三階段總結 =================
+            const s3BoxY = 1674;
+            const s3BoxH = 326;
             const correctCount = Math.round(state.stage3Score / 10);
             const rank = state.stage3Score === 100
                 ? '首席芭蕾美學大師'
                 : (state.stage3Score >= 80 ? '劇院資深領舞者' : '芭蕾時空探索家');
 
-            g.fillStyle = 'rgba(255, 255, 255, 0.05)';
-            g.fillRect(56, 796, 1088, 310);
-            g.strokeStyle = 'rgba(232, 196, 104, 0.45)';
-            g.lineWidth = 2;
-            g.strokeRect(56, 796, 1088, 310);
+            g.fillStyle = 'rgba(255, 255, 255, 0.06)';
+            g.fillRect(96, s3BoxY, 3168, s3BoxH);
+            g.strokeStyle = 'rgba(232, 196, 104, 0.55)';
+            g.lineWidth = 3.5;
+            g.strokeRect(96, s3BoxY, 3168, s3BoxH);
 
+            // 左側成績與稱號
             g.fillStyle = '#e8c468';
-            g.font = 'bold 24px "Noto Serif TC", serif';
-            g.fillText('🧩 Stage 3｜芭蕾 10 物件時期大分類檢核成果', 86, 846);
+            g.font = 'bold 38px "Noto Serif TC", serif';
+            g.fillText('🧩 Stage 3｜芭蕾 10 物件時期大分類檢核成果', 144, s3BoxY + 68);
 
             g.fillStyle = '#fde047';
-            g.font = 'bold 58px "Noto Sans TC", sans-serif';
-            g.fillText(`${state.stage3Score} 分`, 86, 922);
+            g.font = 'bold 96px "Noto Sans TC", sans-serif';
+            g.fillText(`${state.stage3Score} 分`, 144, s3BoxY + 192);
 
             g.fillStyle = '#f8f5f0';
-            g.font = 'bold 24px "Noto Sans TC", sans-serif';
-            g.fillText(`獲得認證稱號：${rank}`, 310, 916);
+            g.font = 'bold 38px "Noto Sans TC", sans-serif';
+            g.fillText(`認證稱號：${rank}`, 144, s3BoxY + 272);
 
+            // 中右三階段達成總覽
             g.fillStyle = '#6ee7b7';
-            g.font = '20px "Noto Sans TC", sans-serif';
-            g.fillText(`✓ Stage 1 濾鏡定裝實拍：${s1Done} / 4 張`, 86, 976);
-            g.fillText(`✓ Stage 2 經典舞碼模仿：${s2Done} / 4 張`, 86, 1016);
-            g.fillText(`✓ Stage 3 物件時期分類：答對 ${correctCount} / 10 個物件`, 86, 1056);
+            g.font = '34px "Noto Sans TC", sans-serif';
+            g.fillText(`✓ Stage 1 濾鏡定裝實拍：完成 ${s1Done} / 4 個時期`, 1140, s3BoxY + 116);
+            g.fillText(`✓ Stage 2 經典舞碼模仿：完成 ${s2Done} / 4 首經典舞碼`, 1140, s3BoxY + 192);
+            g.fillText(`✓ Stage 3 物件時期分類：答對 ${correctCount} / 10 個物件`, 1140, s3BoxY + 268);
 
+            // 右側金色圓形學習認證章
+            const stampX = 3030;
+            const stampY = s3BoxY + s3BoxH / 2;
+            g.save();
+            g.translate(stampX, stampY);
+            g.rotate(-0.14);
+            g.strokeStyle = 'rgba(232, 196, 104, 0.78)';
+            g.lineWidth = 6;
+            g.beginPath();
+            g.arc(0, 0, 116, 0, Math.PI * 2);
+            g.stroke();
+            g.lineWidth = 2.5;
+            g.beginPath();
+            g.arc(0, 0, 102, 0, Math.PI * 2);
+            g.stroke();
+            g.fillStyle = '#e8c468';
+            g.textAlign = 'center';
+            g.font = 'bold 27px "Noto Serif TC", serif';
+            g.fillText('表演藝術數位教材', 0, -27);
+            g.font = 'bold 33px "Noto Serif TC", serif';
+            g.fillText('NTSRL 認證', 0, 18);
+            g.font = '21px "Noto Sans TC", sans-serif';
+            g.fillText('中平國中・黃翊倫', 0, 57);
+            g.restore();
+
+            // 底部署名與日期
             g.fillStyle = '#a8a29e';
-            g.font = '16px "Noto Sans TC", sans-serif';
+            g.font = '27px "Noto Sans TC", sans-serif';
             const nowStr = new Date().toLocaleDateString('zh-TW');
-            g.fillText(`完成日期：${nowStr} ｜ 自主調節學習 (NTSRL) 肢體感知數位教材／新北市立中平國中 黃翊倫教師製作`, 56, 1185);
+            g.fillText(`完成日期：${nowStr} ｜ 自主調節學習 (NTSRL) 肢體感知數位教材／新北市立中平國中 黃翊倫教師製作`, 96, 2068);
 
             presentAndDownloadCanvas(c, `芭蕾三階段學習成果證書_${groupLabel}.png`, `芭蕾三階段學習成果證書｜${groupLabel}`);
-            showToast('三階段學習成果證書（含實拍照）已生成，可立即下載或儲存！', 'success');
+            showToast('超高清橫式學習成果證書已生成，可立即下載或儲存！', 'success');
         }
 
         function copyFinalReport() {
